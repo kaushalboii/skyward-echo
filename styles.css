@@ -1,0 +1,880 @@
+@font-face {
+  font-family: "Marcellus";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("assets/fonts/marcellus-latin.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Jost";
+  font-style: normal;
+  font-weight: 400 500;
+  font-display: swap;
+  src: url("assets/fonts/jost-latin.woff2") format("woff2");
+}
+
+html, body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  overscroll-behavior: none;
+  background: #0f1426;
+}
+
+.sh-app-shell,
+#sky-hop-root {
+  position: relative;
+  width: 100%;
+  height: 100dvh;
+  max-height: 100dvh;
+  overflow: hidden;
+  overscroll-behavior: none;
+  background: #0f1426;
+}
+
+.sh-root {
+  --sh-text: #f4f1ff;
+  --sh-muted: #b8bddc;
+  --sh-ink: #1b2142;
+  --sh-gold: #f6dfae;
+  --sh-cream: #e9eaf8;
+  --sh-body: "Jost", -apple-system, system-ui, "Segoe UI", Roboto, sans-serif;
+  --sh-title: "Marcellus", Georgia, serif;
+  --sh-track: .12em;
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  container-type: size;
+  background: #0f1426;
+  color: var(--sh-text);
+  font: 400 16px/1.3 var(--sh-body);
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: manipulation;
+}
+
+.sh-root.is-cyr {
+  --sh-title: "Jost", -apple-system, system-ui, sans-serif;
+  --sh-track: .06em;
+}
+
+/* German and Russian buttons carry long words: a touch less spacing so they fit one line more often. */
+.sh-root:lang(de) {
+  --sh-track: .07em;
+}
+
+.sh-root.is-rtl {
+  --sh-body: var(--font-rtl, "Vazirmatn"), "Noto Sans Arabic", Tahoma, system-ui, sans-serif;
+  --sh-title: var(--sh-body);
+  --sh-track: 0;
+}
+
+.sh-root *,
+.sh-root *::before,
+.sh-root *::after {
+  box-sizing: border-box;
+}
+
+:where(.sh-root) :is(h1, h2, p, dl, dd) {
+  margin: 0;
+}
+
+:where(.sh-root) button {
+  font: inherit;
+  color: inherit;
+  -webkit-appearance: none;
+  appearance: none;
+  margin: 0;
+}
+
+.sh-root :is(button, [tabindex]):focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 3px;
+}
+
+.sh-btn,
+.sh-link {
+  position: relative;
+}
+
+/* ---------- home ---------- */
+.sh-home {
+  position: absolute;
+  inset: 0;
+}
+
+.sh-sky {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.sh-home-grid {
+  position: relative;
+  height: 100%;
+  max-width: 1060px;
+  margin: 0 auto;
+  display: grid;
+  grid-template: "hud" auto "logo" auto "stage" 1fr "menu" auto / 1fr;
+  row-gap: 8px;
+  padding:
+    calc(14px + env(safe-area-inset-top, 0px))
+    calc(18px + env(safe-area-inset-right, 0px))
+    calc(18px + env(safe-area-inset-bottom, 0px))
+    calc(18px + env(safe-area-inset-left, 0px));
+}
+
+.sh-hud {
+  grid-area: hud;
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.sh-hud-end {
+  display: flex;
+  gap: 10px;
+}
+
+.sh-icon {
+  position: relative;
+  width: 50px;
+  height: 50px;
+  flex: none;
+  border-radius: 50%;
+  border: 1px solid #ffffff2e;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  color: #eef0ff;
+  background: #ffffff14;
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  box-shadow: inset 0 1px 0 #ffffff26, 0 8px 20px #0004;
+  transition: transform .15s, background .15s, color .15s;
+}
+
+@media (hover: hover) {
+  .sh-icon:hover {
+    background: #ffffff24;
+  }
+}
+
+.sh-icon:active {
+  transform: scale(.92);
+}
+
+.sh-icon[aria-pressed="false"] {
+  color: #ffffff66;
+  background: #ffffff08;
+}
+
+.sh-icon[aria-pressed="false"]::after {
+  content: "";
+  position: absolute;
+  width: 28px;
+  height: 1.7px;
+  background: #eef0ff;
+  transform: rotate(-45deg);
+}
+
+.sh-line {
+  width: 26px;
+  height: 26px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.sh-solid {
+  width: 20px;
+  height: 20px;
+  flex: none;
+  fill: currentColor;
+}
+
+.sh-root.is-rtl .sh-flip {
+  transform: scaleX(-1);
+}
+
+.sh-title {
+  grid-area: logo;
+  text-align: center;
+  white-space: nowrap;
+  color: var(--sh-text);
+  font: 400 clamp(38px, min(12cqw, 7.5cqh), 84px)/1.1 "Marcellus", Georgia, serif;
+  letter-spacing: .2em;
+  padding-inline-start: .2em;
+  text-shadow: 0 0 28px #b9c4ff80;
+}
+
+.sh-stage {
+  grid-area: stage;
+  min-height: 0;
+}
+
+.sh-menu {
+  grid-area: menu;
+  justify-self: center;
+  width: min(100%, 360px);
+  display: grid;
+  gap: 16px;
+}
+
+.sh-btn {
+  border: 1px solid #ffffff33;
+  border-radius: 999px;
+  cursor: pointer;
+  color: var(--sh-text);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  min-height: 58px;
+  padding: 8px 22px;
+  background: #ffffff17;
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  box-shadow: inset 0 1px 0 #ffffff2e, 0 10px 28px #0005;
+  transition: transform .15s, filter .15s;
+  text-align: center;
+  overflow-wrap: break-word;
+  hyphens: auto;
+  text-wrap: balance;
+  max-width: 100%;
+}
+
+@media (hover: hover) {
+  .sh-btn:hover {
+    filter: brightness(1.12);
+  }
+}
+
+.sh-btn:active {
+  transform: scale(.96);
+}
+
+.sh-btn b {
+  font-weight: 500;
+  font-size: 18px;
+  letter-spacing: var(--sh-track);
+  text-transform: uppercase;
+  line-height: 1.15;
+}
+
+.sh-btn-primary {
+  background: linear-gradient(#fbf7ff, #d3d5f4);
+  color: var(--sh-ink);
+  border-color: #fff;
+  box-shadow: 0 0 30px #bfc6ff59, 0 10px 28px #0005;
+}
+
+.sh-btn-play {
+  min-height: 64px;
+}
+
+.sh-btn-play b {
+  font-size: 21px;
+}
+
+.sh-btn-block {
+  width: 100%;
+  min-height: 52px;
+}
+
+.sh-btn-block b {
+  font-size: 16px;
+}
+
+.sh-link {
+  background: none;
+  border: 0;
+  color: #d9dcf5;
+  cursor: pointer;
+  justify-self: center;
+  min-height: 44px;
+  padding: 8px 14px;
+  letter-spacing: .04em;
+  text-align: center;
+  overflow-wrap: break-word;
+}
+
+.sh-root.is-rtl .sh-link {
+  letter-spacing: 0;
+}
+
+@container (min-aspect-ratio: 1/1) {
+  .sh-home-grid {
+    grid-template: "hud hud" auto "logo stage" 1fr "menu stage" auto "gap stage" .35fr / minmax(300px, 400px) 1fr;
+    column-gap: 30px;
+  }
+  .sh-title {
+    align-self: end;
+    font-size: clamp(36px, min(4.8cqw, 10cqh), 66px);
+    margin-bottom: 34px;
+  }
+}
+
+@container (max-height: 520px) {
+  .sh-home-grid {
+    row-gap: 4px;
+    padding-top: calc(8px + env(safe-area-inset-top, 0px));
+    padding-bottom: calc(8px + env(safe-area-inset-bottom, 0px));
+  }
+  .sh-icon {
+    width: 44px;
+    height: 44px;
+  }
+  .sh-btn {
+    min-height: 44px;
+  }
+  .sh-btn-play {
+    min-height: 48px;
+  }
+  .sh-btn b,
+  .sh-btn-play b {
+    font-size: 16px;
+  }
+  .sh-menu {
+    gap: 11px;
+  }
+  .sh-link {
+    padding-block: 0;
+  }
+  .sh-title {
+    margin-bottom: 6px;
+  }
+}
+
+/* ---------- sheets ---------- */
+.sh-backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: #080b18b3;
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  animation: sh-fade .2s ease-out both;
+}
+
+.sh-card {
+  width: min(100%, 370px);
+  max-height: 100%;
+  overflow: auto;
+  overscroll-behavior: contain;
+  border: 1px solid #ffffff2e;
+  border-radius: 30px;
+  background: #1d2340eb;
+  color: #fff;
+  padding: 20px;
+  box-shadow: 0 30px 70px #000a;
+  animation: sh-pop .28s cubic-bezier(.3, 1.5, .5, 1) both;
+}
+
+.sh-card-title {
+  text-align: center;
+  margin-bottom: 14px;
+  font: 400 clamp(22px, 7.5cqw, 28px)/1.2 var(--sh-title);
+  letter-spacing: .06em;
+  text-wrap: balance;
+  overflow-wrap: break-word;
+  hyphens: auto;
+}
+
+.sh-root.is-rtl .sh-card-title {
+  letter-spacing: 0;
+  font-weight: 600;
+}
+
+.sh-card-text {
+  text-align: center;
+  margin-bottom: 16px;
+  font-weight: 500;
+  line-height: 1.45;
+  color: var(--sh-muted);
+  text-wrap: pretty;
+  overflow-wrap: break-word;
+}
+
+.sh-stats {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-bottom: 18px;
+}
+
+.sh-stats div {
+  background: #ffffff1f;
+  border-radius: 20px;
+  padding: 12px 8px;
+  text-align: center;
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 2px;
+  min-width: 0;
+}
+
+.sh-stats dt {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--sh-muted);
+  overflow-wrap: break-word;
+  text-wrap: balance;
+}
+
+.sh-stats dd {
+  font: 400 clamp(22px, 7.5cqw, 30px)/1.1 "Marcellus", Georgia, serif;
+  overflow-wrap: anywhere;
+  color: var(--sh-gold);
+  font-variant-numeric: tabular-nums;
+}
+
+.sh-root.is-rtl .sh-stats dd {
+  font-family: var(--sh-body);
+  font-weight: 600;
+}
+
+.sh-card-actions {
+  display: grid;
+  gap: 12px;
+}
+
+.sh-card-toggles {
+  display: flex;
+  justify-content: center;
+  gap: 14px;
+  margin-top: 16px;
+}
+
+/* ---------- play ---------- */
+.sh-play {
+  position: absolute;
+  inset: 0;
+  animation: sh-fade .3s ease-out both;
+}
+
+.sh-stage-play {
+  position: absolute;
+  inset: 0;
+  touch-action: none;
+  -webkit-touch-callout: none;
+}
+
+.sh-game {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.sh-hud-play {
+  position: absolute;
+  inset-inline: 0;
+  top: 0;
+  z-index: 2;
+  pointer-events: none;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 8px;
+  padding:
+    calc(12px + env(safe-area-inset-top, 0px))
+    calc(14px + env(safe-area-inset-right, 0px))
+    0
+    calc(14px + env(safe-area-inset-left, 0px));
+}
+
+@container (min-aspect-ratio: 1/1) {
+  /* Laptops: the HUD sits over the centred play column (WORLD_W / REF_H of the height). */
+  .sh-hud-play {
+    inset-inline: 0;
+    margin-inline: auto;
+    width: min(100%, calc(100cqh * 360 / 740 + 120px));
+  }
+}
+
+.sh-hud-play > * {
+  pointer-events: auto;
+}
+
+.sh-hud-play > :first-child {
+  justify-self: start;
+}
+
+.sh-hud-play > :last-child {
+  justify-self: end;
+}
+
+.sh-icon-sm {
+  width: 46px;
+  height: 46px;
+}
+
+.sh-height {
+  font: 400 clamp(24px, 8cqw, 32px)/1 "Marcellus", Georgia, serif;
+  color: var(--sh-text);
+  text-shadow: 0 0 18px #b9c4ff66;
+  font-variant-numeric: tabular-nums;
+  min-width: 5ch;
+  text-align: center;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.sh-root.is-rtl .sh-height {
+  font-family: var(--sh-body);
+  font-weight: 600;
+  font-size: 28px;
+}
+
+.sh-lights {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 46px;
+  padding: 0 16px;
+  border-radius: 999px;
+  border: 1px solid #ffffff33;
+  background: #ffffff17;
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  color: var(--sh-gold);
+  font-weight: 500;
+  font-size: 17px;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+
+.sh-lights span:last-child {
+  display: inline-block;
+  min-width: 2ch;
+  text-align: center;
+}
+
+/* ---------- game over ---------- */
+.sh-over {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: center;
+  padding:
+    calc(18% + env(safe-area-inset-top, 0px))
+    24px
+    calc(24px + env(safe-area-inset-bottom, 0px));
+  background: linear-gradient(#0d1124cc, #1c2347a6 55%, #3c4573bf);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+  animation: sh-fade .35s ease-out both;
+  overflow-y: auto;
+}
+
+.sh-over-card {
+  width: min(100%, 360px);
+  text-align: center;
+  padding: 22px;
+  border-radius: 30px;
+  background: #1d2340eb;
+  border: 1px solid #ffffff2e;
+  animation: sh-pop .32s cubic-bezier(.3, 1.5, .5, 1) .05s both;
+}
+
+.sh-over-big {
+  font: 400 clamp(40px, 14cqw, 56px)/1.1 "Marcellus", Georgia, serif;
+  overflow-wrap: anywhere;
+  color: var(--sh-gold);
+  font-variant-numeric: tabular-nums;
+}
+
+.sh-root.is-rtl .sh-over-big {
+  font-family: var(--sh-body);
+  font-weight: 600;
+  font-size: 48px;
+}
+
+.sh-over-badge {
+  display: inline-block;
+  margin-top: 8px;
+  padding: 3px 12px;
+  border-radius: 999px;
+  background: var(--sh-gold);
+  color: var(--sh-ink);
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+}
+
+.sh-root.is-rtl .sh-over-badge {
+  letter-spacing: 0;
+}
+
+.sh-over-sub {
+  margin-top: 8px;
+  color: var(--sh-muted);
+  font-weight: 500;
+  text-wrap: balance;
+  overflow-wrap: break-word;
+}
+
+.sh-over-actions {
+  width: min(100%, 360px);
+  display: grid;
+  gap: 14px;
+  margin-top: 24px;
+}
+
+/* ---------- duel ---------- */
+.sh-hud-play .sh-lights {
+  grid-column: 3;
+  justify-self: end;
+}
+
+.sh-rival-pill {
+  /* its own row under the HUD, so a long word never runs into the height */
+  grid-column: 1 / -1;
+  justify-self: end;
+  max-width: 100%;
+  pointer-events: none;
+  height: 32px;
+  padding: 0 12px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  background: #a8485c66;
+  border: 1px solid #ffc2b066;
+  color: #ffd2c4;
+  font-size: 14px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  gap: 6px;
+}
+
+.sh-rival-name {
+  min-width: 0;
+  max-width: 11em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  unicode-bidi: isolate;
+}
+
+.sh-over-sub .sh-rival-name {
+  display: inline-block;
+  vertical-align: bottom;
+  max-width: 14em;
+}
+
+.sh-rival-pill > span:last-child,
+.sh-num {
+  flex: none;
+  display: inline-block;
+  min-width: 4ch;
+  font-variant-numeric: tabular-nums;
+}
+
+.sh-tags {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 1;
+  overflow: hidden;
+}
+
+.sh-tag {
+  position: absolute;
+  left: 0;
+  top: 0;
+  padding: 2px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  will-change: transform;
+}
+
+.sh-root.is-rtl .sh-tag {
+  letter-spacing: 0;
+}
+
+.sh-tag-you {
+  background: #eef0ff;
+  color: var(--sh-ink);
+}
+
+.sh-tag-rival {
+  background: #a8485c;
+  color: #fff;
+  opacity: .85;
+  text-transform: none;
+  letter-spacing: 0;
+  max-width: 10em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  unicode-bidi: isolate;
+}
+
+.sh-rival-arrow {
+  position: absolute;
+  left: 0;
+  width: 0;
+  height: 0;
+  border-inline: 9px solid transparent;
+}
+
+.sh-rival-arrow[data-dir="up"] {
+  top: calc(64px + env(safe-area-inset-top, 0px));
+  border-bottom: 13px solid #ff9d8a;
+}
+
+.sh-rival-arrow[data-dir="down"] {
+  bottom: calc(14px + env(safe-area-inset-bottom, 0px));
+  border-top: 13px solid #ff9d8a;
+}
+
+.sh-count {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+  font: 400 96px/1 "Marcellus", Georgia, serif;
+  color: var(--sh-text);
+  text-shadow: 0 0 40px #b9c4ffaa;
+}
+
+.sh-watching {
+  position: absolute;
+  z-index: 2;
+  inset-inline: 16px;
+  bottom: calc(24px + env(safe-area-inset-bottom, 0px));
+  text-align: center;
+  pointer-events: none;
+  color: var(--sh-muted);
+  font-weight: 500;
+  text-shadow: 0 1px 8px #000a;
+}
+
+.sh-btn.is-waiting {
+  filter: saturate(.6);
+  opacity: .85;
+}
+
+/* ---------- zone banner ---------- */
+.sh-zone {
+  position: absolute;
+  z-index: 3;
+  inset-inline: 0;
+  top: 30%;
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+  animation: sh-zone 2.8s ease-in-out both;
+}
+
+.sh-zone span {
+  font: 400 clamp(20px, 7.5cqw, 30px)/1.25 var(--sh-title);
+  letter-spacing: .1em;
+  color: var(--sh-text);
+  text-align: center;
+  padding: 0 20px;
+  max-width: 100%;
+  overflow-wrap: break-word;
+  hyphens: auto;
+  text-wrap: balance;
+  text-shadow: 0 0 24px #b9c4ffaa, 0 2px 12px #0008;
+}
+
+.sh-root.is-rtl .sh-zone span {
+  letter-spacing: 0;
+  font-weight: 600;
+}
+
+@keyframes sh-zone {
+  0% {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  18%, 70% {
+    opacity: 1;
+    transform: none;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+}
+
+/* ---------- continue offer ---------- */
+.sh-offer {
+  text-align: center;
+}
+
+.sh-offer-ring {
+  width: 64px;
+  height: 64px;
+  display: block;
+  margin: 0 auto 8px;
+  transform: rotate(-90deg);
+}
+
+.sh-offer-ring circle {
+  fill: none;
+  stroke: #ffffff22;
+  stroke-width: 6;
+}
+
+.sh-offer-ring .sh-offer-run {
+  stroke: var(--sh-gold);
+  stroke-linecap: round;
+  stroke-dasharray: 276.5;
+  stroke-dashoffset: 0;
+  animation: sh-ring linear forwards;
+}
+
+@keyframes sh-ring {
+  to {
+    stroke-dashoffset: 276.5;
+  }
+}
+
+@keyframes sh-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes sh-pop {
+  from {
+    transform: scale(.7);
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sh-root *,
+  .sh-root *::before,
+  .sh-root *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
