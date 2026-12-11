@@ -1,6 +1,7 @@
 (() => {
-  const STATS_KEY = "sky-hop:stats-v1";
-  const SETTINGS_KEY = "sky-hop:settings-v1";
+  const STATS_KEY = "skyward-echo:stats-v2";
+  const LEGACY_STATS_KEY = "sky-hop:stats-v1";
+  const SETTINGS_KEY = "skyward-echo:settings-v2";
 
   const HAPTIC_PATTERNS = {
     tap: 14,
@@ -41,11 +42,11 @@
     typeof v === "number" && Number.isFinite(v) && v > 0 ? Math.floor(v) : 0;
 
   function defaultStats() {
-    return { best: 0, runs: 0, lights: 0, wins: 0 };
+    return { best: 0, runs: 0, lights: 0, wins: 0, peakEcho: 0 };
   }
 
   function defaultSettings() {
-    return { sound: true, haptic: true };
+    return { sound: true, haptic: true, locale: "en" };
   }
 
   function normalizeStats(raw) {
@@ -54,13 +55,14 @@
       best: nonNegInt(raw.best),
       runs: nonNegInt(raw.runs),
       lights: nonNegInt(raw.lights),
-      wins: nonNegInt(raw.wins)
+      wins: nonNegInt(raw.wins),
+      peakEcho: nonNegInt(raw.peakEcho)
     };
   }
 
   function loadStats() {
     try {
-      const raw = window.localStorage.getItem(STATS_KEY);
+      const raw = window.localStorage.getItem(STATS_KEY) || window.localStorage.getItem(LEGACY_STATS_KEY);
       return raw ? normalizeStats(JSON.parse(raw)) : defaultStats();
     } catch {
       return defaultStats();
@@ -78,7 +80,8 @@
       best: Math.max(stats.best, nonNegInt(run.height)),
       runs: stats.runs + 1,
       lights: stats.lights + nonNegInt(run.lights),
-      wins: stats.wins
+      wins: stats.wins,
+      peakEcho: Math.max(stats.peakEcho || 0, nonNegInt(run.peakEcho))
     };
   }
 
@@ -91,7 +94,8 @@
       if (!parsed || typeof parsed !== "object") return def;
       return {
         sound: typeof parsed.sound === "boolean" ? parsed.sound : def.sound,
-        haptic: typeof parsed.haptic === "boolean" ? parsed.haptic : def.haptic
+        haptic: typeof parsed.haptic === "boolean" ? parsed.haptic : def.haptic,
+        locale: typeof parsed.locale === "string" ? parsed.locale : def.locale
       };
     } catch {
       return def;

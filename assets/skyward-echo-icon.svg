@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0.4" y2="1">
+      <stop offset="0%" stop-color="#171e3d"/>
+      <stop offset="55%" stop-color="#0d1226"/>
+      <stop offset="100%" stop-color="#221b42"/>
+    </linearGradient>
+    <radialGradient id="halo" cx="50%" cy="46%" r="44%">
+      <stop offset="0%" stop-color="#f6dfae" stop-opacity="0.42"/>
+      <stop offset="60%" stop-color="#9ff5d8" stop-opacity="0.14"/>
+      <stop offset="100%" stop-color="#0d1226" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#fff4d6"/>
+      <stop offset="100%" stop-color="#e5b869"/>
+    </linearGradient>
+  </defs>
+  <rect width="128" height="128" rx="28" fill="url(#bg)"/>
+  <circle cx="64" cy="60" r="52" fill="url(#halo)"/>
+  <circle cx="64" cy="64" r="44" fill="none" stroke="#f6dfae" stroke-opacity="0.28" stroke-width="1.5" stroke-dasharray="6 5"/>
+  <circle cx="64" cy="64" r="34" fill="none" stroke="#9ff5d8" stroke-opacity="0.35" stroke-width="1.5"/>
+  <path d="M64 20 L68 28 L64 31 L60 28 Z" fill="#f6dfae"/>
+  <path d="M38 78 L64 40 L90 78" fill="none" stroke="url(#gold)" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M48 88 L64 64 L80 88" fill="none" stroke="#9ff5d8" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" stroke-opacity="0.85"/>
+  <path d="M64 52 L71 63 L64 74 L57 63 Z" fill="#fffaf0"/>
+  <circle cx="95" cy="33" r="3" fill="#eef0ff"/>
+  <circle cx="32" cy="40" r="2" fill="#9ff5d8" fill-opacity="0.8"/>
+</svg>

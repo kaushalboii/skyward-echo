@@ -84,6 +84,14 @@
     return idx;
   }
 
+  function zoneProgressForMeters(m) {
+    const idx = zoneIndexForMeters(m);
+    const cur = ZONES[idx];
+    const next = ZONES[idx + 1];
+    if (!next) return 1;
+    return clamp((m - cur.from) / (next.from - cur.from), 0, 1);
+  }
+
   function worldHeightMeters(world) {
     return Math.max(0, Math.floor(world.maxY / 10));
   }
@@ -208,7 +216,7 @@
       }
     }
 
-    if (rng() < lerp(0.2, 0.3, diff)) {
+    if (rng() < lerp(0.22, 0.34, diff)) {
       world.lights.push({
         id: world.nextId++,
         x: clamp(nextX + (rng() - 0.5) * 70, 20, 340),
@@ -269,6 +277,9 @@
       viewH,
       maxY: startY,
       lightsTaken: 0,
+      echoStreak: 0,
+      echoTimer: 0,
+      peakEcho: 0,
       lastLanded: null,
       checkpoint: { x: 180, y: startY },
       events: []
@@ -289,6 +300,13 @@
     world.time += dt;
     const t = world.time;
     updateMovingPlatforms(world);
+
+    if (world.echoTimer > 0) {
+      world.echoTimer = Math.max(0, world.echoTimer - dt);
+      if (world.echoTimer === 0) {
+        world.echoStreak = 0;
+      }
+    }
 
     if (input.targetX !== null) {
       const dx = input.targetX - player.x;
@@ -318,6 +336,9 @@
       if (hit) {
         player.y = hit.y;
         player.vy = hit.kind === "spring" ? 1050 : 650;
+        if (hit.kind === "spring" && world.echoStreak > 0) {
+          world.echoTimer = Math.min(5.0, world.echoTimer + 1.5);
+        }
         if (hit.kind === "crumble") hit.brokenAt = t;
         if (hit.kind === "vanish") hit.usedAt = t;
         world.lastLanded = hit.id;
@@ -340,7 +361,10 @@
       if (light.y < player.y - 22 || light.y > player.y + 46 + 22) continue;
       light.takenAt = t;
       world.lightsTaken += 1;
-      world.events.push({ type: "light", x: light.x, y: light.y });
+      world.echoStreak += 1;
+      world.echoTimer = 4.8;
+      if (world.echoStreak > world.peakEcho) world.peakEcho = world.echoStreak;
+      world.events.push({ type: "light", x: light.x, y: light.y, streak: world.echoStreak });
     }
 
     if (player.y > world.maxY) world.maxY = player.y;
@@ -393,7 +417,6 @@
     world.lastLanded = rescuePlat.id;
   }
 
-  // AI Rival climber for local Duel mode, sharing the exact same seeded sky
   class RivalClimber {
     constructor(seed, viewH, difficulty = "skilled", startOffsetX = 26) {
       this.world = createWorld(seed, viewH);
@@ -402,7 +425,6 @@
       this.difficulty = difficulty;
       this.targetId = null;
       this.aimOffset = 0;
-      this.mistakeTimer = 0;
 
       const presets = {
         casual: { name: "Lyra", speedScale: 0.78, mistakeChance: 0.045, maxHeight: 340 + Math.random() * 240 },
@@ -449,13 +471,14 @@
         return true;
       });
 
-      // Prefer reachable platforms slightly above player while rising, or safest catch while falling
       let chosen = null;
       let bestScore = -1e9;
       for (const plat of candidates) {
         const dy = plat.y - p.y;
         if (dy > 145) continue;
-        let score = (p.vy < 0 ? -Math.abs(plat.x - p.x) * 1.2 + plat.y * 0.5 : plat.y * 1.4 - Math.abs(plat.x - p.x) * 0.35);
+        let score = p.vy < 0
+          ? -Math.abs(plat.x - p.x) * 1.2 + plat.y * 0.5
+          : plat.y * 1.4 - Math.abs(plat.x - p.x) * 0.35;
         if (plat.path) score += 85;
         if (plat.kind === "spring") score += 70;
         if (plat.kind === "crumble" || plat.kind === "vanish") score -= 45;
@@ -521,6 +544,7 @@
     clamp,
     lerp,
     zoneIndexForMeters,
+    zoneProgressForMeters,
     worldHeightMeters,
     createWorld,
     stepWorld,

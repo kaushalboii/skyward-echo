@@ -723,6 +723,7 @@
       this.sprites = new Map();
       this.lightSprite = null;
       this.particles = [];
+      this.trail = [];
     }
 
     resize() {
@@ -923,6 +924,7 @@
 
     clearEffects() {
       this.particles = [];
+      this.trail = [];
     }
 
     drawWanderer(wx, sy, facing, vy, timeSec, palette) {
@@ -1071,14 +1073,35 @@
         }
       }
 
+      const player = world.player;
+      if (!this.still && player.alive && (world.echoStreak >= 2 || player.vy > 720)) {
+        this.trail.push({ x: player.x, y: player.y + 18, age: 0, life: 0.28, cyan: player.vy > 720 });
+        if (this.trail.length > 20) this.trail.shift();
+      }
+      for (const tr of this.trail) {
+        tr.age += dt;
+      }
+      this.trail = this.trail.filter((tr) => tr.age < tr.life);
+      for (const tr of this.trail) {
+        const frac = 1 - tr.age / tr.life;
+        ctx.globalAlpha = 0.28 * frac;
+        const r = (10 + 8 * frac) * scale;
+        fillEllipse(ctx, sx(tr.x), sy(tr.y), r, r * 1.4, tr.cyan ? "#9ff5d8" : "#f6dfae");
+      }
+      ctx.globalAlpha = 1;
+
       if (rivalPose) {
         ctx.globalAlpha = 0.55;
         this.drawWanderer(rivalPose.x, sy(rivalPose.y), rivalPose.facing, rivalPose.vy, t + 1.3, PALETTE_RIVAL);
         ctx.globalAlpha = 1;
       }
 
-      const player = world.player;
       if (player.alive || player.y > world.cameraY - 140) {
+        if (world.echoStreak >= 2 && player.alive) {
+          const haloR = (30 + 3 * Math.sin(5 * t)) * scale;
+          const hy = sy(player.y + 22);
+          fillEllipse(ctx, sx(player.x), hy, haloR, haloR, radGrad(ctx, sx(player.x), hy, haloR, "#9ff5d838", "#f6dfae16", "#f6dfae00"));
+        }
         this.drawWanderer(player.x, sy(player.y), player.facing, player.vy, t, PALETTE_YOU);
       }
 

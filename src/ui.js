@@ -1,19 +1,11 @@
 (() => {
   const I18n = window.SkyHopI18n;
+  const ICONS = window.SkywardIcons;
   const Storage = window.SkyHopStorage;
   const Audio = window.SkyHopAudio;
   const World = window.SkyHopWorld;
   const Renderer = window.SkyHopRenderer;
   const Input = window.SkyHopInput;
-
-  const ICONS = {
-    stats: `<svg viewBox="0 0 24 24" class="sh-line" aria-hidden="true"><path d="M5 20v-7M12 20V4M19 20v-11"/></svg>`,
-    sound: `<svg viewBox="0 0 24 24" class="sh-line" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4zM17 9a4 4 0 0 1 0 6M19.5 6.5a8 8 0 0 1 0 11"/></svg>`,
-    haptic: `<svg viewBox="0 0 24 24" class="sh-line" aria-hidden="true"><rect x="8" y="4" width="8" height="16" rx="2"/><path d="M4 9v6M1.5 11v2M20 9v6M22.5 11v2"/></svg>`,
-    pause: `<svg viewBox="0 0 24 24" class="sh-line" aria-hidden="true"><path d="M9 6v12M15 6v12"/></svg>`,
-    play: `<svg viewBox="0 0 24 24" class="sh-solid sh-flip" aria-hidden="true"><path d="M7 4l13 8-13 8z"/></svg>`,
-    duel: `<svg viewBox="0 0 24 24" class="sh-solid" aria-hidden="true"><circle cx="8" cy="8" r="4"/><circle cx="17" cy="9" r="3.2"/><path d="M1 20c0-9 14-9 14 0zM16 20c0-3-1-5-2-6 4-3 9 0 9 6z"/></svg>`
-  };
 
   function el(tag, attrs = {}, ...children) {
     const node = document.createElement(tag);
@@ -32,22 +24,25 @@
     return node;
   }
 
-  class SkyHopApp {
+  function formatDuration(sec) {
+    const m = Math.floor(sec / 60);
+    const s = sec % 60;
+    return m > 0 ? `${m}m ${String(s).padStart(2, "0")}s` : `${s}s`;
+  }
+
+  class SkywardEchoApp {
     constructor(mountNode) {
       this.mountNode = mountNode;
-      this.t = I18n.createTranslator();
       this.stats = Storage.loadStats();
       this.settings = Storage.loadSettings();
       this.showHaptic = Storage.hasHapticSupport();
+      this.t = I18n.createTranslator(I18n.detectLocale(this.settings.locale));
 
       Audio.setSoundEnabled(this.settings.sound);
       Storage.setHapticEnabled(this.settings.haptic);
 
-      this.root = el("div", {
-        className: `sh-root${this.t.rtl ? " is-rtl" : ""}${this.t.cyr ? " is-cyr" : ""}`,
-        dir: this.t.rtl ? "rtl" : "ltr",
-        lang: this.t.locale
-      });
+      this.root = el("div", { className: "se-root" });
+      this.applyLocaleAttributes();
       this.root.addEventListener("pointerdown", () => Audio.unlock(), { capture: true });
       this.root.addEventListener("keydown", () => Audio.unlock(), { capture: true });
       this.mountNode.replaceChildren(this.root);
@@ -55,6 +50,22 @@
       this.activeModal = null;
       this.homeSky = null;
       this.session = null;
+      this.showHome();
+    }
+
+    applyLocaleAttributes() {
+      this.root.className = `se-root${this.t.rtl ? " is-rtl" : ""}${this.t.cyr ? " is-cyr" : ""}`;
+      this.root.dir = this.t.rtl ? "rtl" : "ltr";
+      this.root.lang = this.t.locale;
+    }
+
+    cycleLanguage() {
+      const next = I18n.nextLocale(this.t.locale);
+      this.settings = { ...this.settings, locale: next };
+      Storage.saveSettings(this.settings);
+      this.t = I18n.createTranslator(next);
+      this.applyLocaleAttributes();
+      Audio.play("toggle");
       this.showHome();
     }
 
@@ -83,23 +94,34 @@
       });
     }
 
-    makeToggleButtons() {
-      const btns = [
+    makeToggleButtons(includeLang = false) {
+      const btns = [];
+      if (includeLang) {
+        btns.push(
+          el("button", {
+            type: "button",
+            className: "se-icon se-lang-btn",
+            "aria-label": this.t("language"),
+            onClick: () => this.cycleLanguage()
+          }, el("span", { html: ICONS.globe }), el("span", {}, this.t.shortCode))
+        );
+      }
+      btns.push(
         el("button", {
           type: "button",
-          className: "sh-icon",
+          className: "se-icon",
           "data-toggle": "sound",
           "aria-label": this.t("sound"),
           "aria-pressed": String(this.settings.sound),
           html: ICONS.sound,
           onClick: () => this.toggleSound()
         })
-      ];
+      );
       if (this.showHaptic) {
         btns.push(
           el("button", {
             type: "button",
-            className: "sh-icon",
+            className: "se-icon",
             "data-toggle": "haptic",
             "aria-label": this.t("vibration"),
             "aria-pressed": String(this.settings.haptic),
@@ -121,21 +143,29 @@
     openSheet(title, buildBody, onDismiss) {
       this.closeModal(false);
       const prevFocus = document.activeElement;
-      const card = el("div", {
-        className: "sh-card",
-        role: "dialog",
-        "aria-modal": "true",
-        "aria-label": title
-      }, el("h2", { className: "sh-card-title" }, title));
+      const card = el(
+        "div",
+        {
+          className: "se-card",
+          role: "dialog",
+          "aria-modal": "true",
+          "aria-label": title
+        },
+        el("div", { className: "se-card-header" }, el("h2", { className: "se-card-title" }, title))
+      );
 
       buildBody(card);
 
-      const backdrop = el("div", {
-        className: "sh-backdrop",
-        onPointerdown: (e) => {
-          if (e.target === backdrop) close();
-        }
-      }, card);
+      const backdrop = el(
+        "div",
+        {
+          className: "se-backdrop",
+          onPointerdown: (e) => {
+            if (e.target === backdrop) close();
+          }
+        },
+        card
+      );
 
       const onKey = (e) => {
         if (e.key === "Escape") {
@@ -168,10 +198,10 @@
       Storage.pulseHaptic("tap");
       let closeFn = null;
       const rows = [
-        [this.t("stat_best"), this.t("meters", { n: this.t.num(this.stats.best) })],
-        [this.t("stat_runs"), this.t.num(this.stats.runs)],
-        [this.t("stat_lights"), this.t.num(this.stats.lights)],
-        [this.t("stat_wins"), this.t.num(this.stats.wins)]
+        [ICONS.crown, this.t("stat_best"), this.t("meters", { n: this.t.num(this.stats.best) })],
+        [ICONS.altitude, this.t("stat_runs"), this.t.num(this.stats.runs)],
+        [ICONS.starlight, this.t("stat_lights"), this.t.num(this.stats.lights)],
+        [ICONS.echo, this.t("stat_echo"), `\u00d7${this.t.num(this.stats.peakEcho || 0)}`]
       ];
       closeFn = this.openSheet(
         this.t("stats_title"),
@@ -179,9 +209,15 @@
           card.appendChild(
             el(
               "dl",
-              { className: "sh-stats" },
-              rows.map(([label, val]) =>
-                el("div", {}, el("dt", {}, label), el("dd", {}, val))
+              { className: "se-stats-grid" },
+              rows.map(([icon, label, val]) =>
+                el(
+                  "div",
+                  { className: "se-stat-box" },
+                  el("span", { html: icon }),
+                  el("dd", {}, val),
+                  el("dt", {}, label)
+                )
               )
             )
           );
@@ -190,7 +226,7 @@
               "button",
               {
                 type: "button",
-                className: "sh-btn sh-btn-primary sh-btn-block",
+                className: "se-btn se-btn-primary se-btn-block",
                 onClick: () => {
                   Audio.play("close");
                   closeFn();
@@ -208,21 +244,38 @@
       Audio.play("open");
       Storage.pulseHaptic("tap");
       let closeFn = null;
+      const legend = [
+        [ICONS.legendSolid, this.t("legend_solid")],
+        [ICONS.legendSpring, this.t("legend_spring")],
+        [ICONS.legendMoving, this.t("legend_moving")],
+        [ICONS.legendCrumble, this.t("legend_crumble")],
+        [ICONS.legendCloud, this.t("legend_cloud")],
+        [ICONS.legendLight, this.t("legend_light")]
+      ];
       closeFn = this.openSheet(
         this.t("how_to_play"),
         (card) => {
-          card.appendChild(el("p", { className: "sh-card-text" }, this.t("help_goal")));
-          const controls = el("p", { className: "sh-card-text" }, this.t("help_keys"), el("br"), this.t("help_touch"));
-          card.appendChild(controls);
+          card.appendChild(el("p", { className: "se-card-text" }, this.t("help_goal")));
+          card.appendChild(el("p", { className: "se-card-text" }, this.t("help_keys"), el("br"), this.t("help_touch")));
+          card.appendChild(el("div", { className: "se-legend-title" }, this.t("legend_title")));
           card.appendChild(
             el(
               "div",
-              { className: "sh-card-actions" },
+              { className: "se-legend-grid" },
+              legend.map(([svg, label]) =>
+                el("div", { className: "se-legend-item" }, el("span", { html: svg }), el("span", {}, label))
+              )
+            )
+          );
+          card.appendChild(
+            el(
+              "div",
+              { className: "se-card-actions" },
               el(
                 "button",
                 {
                   type: "button",
-                  className: "sh-btn sh-btn-primary sh-btn-block",
+                  className: "se-btn se-btn-primary se-btn-block",
                   onClick: () => {
                     Audio.play("close");
                     closeFn();
@@ -244,16 +297,16 @@
       closeFn = this.openSheet(
         this.t("duel"),
         (card) => {
-          card.appendChild(el("p", { className: "sh-card-text" }, this.t("duel_setup_body")));
+          card.appendChild(el("p", { className: "se-card-text" }, this.t("duel_setup_body")));
           card.appendChild(
             el(
               "div",
-              { className: "sh-card-actions" },
+              { className: "se-card-actions" },
               el(
                 "button",
                 {
                   type: "button",
-                  className: "sh-btn sh-btn-block",
+                  className: "se-btn se-btn-block",
                   onClick: () => {
                     closeFn();
                     this.startDuel("casual");
@@ -265,7 +318,7 @@
                 "button",
                 {
                   type: "button",
-                  className: "sh-btn sh-btn-primary sh-btn-block",
+                  className: "se-btn se-btn-primary se-btn-block",
                   onClick: () => {
                     closeFn();
                     this.startDuel("skilled");
@@ -277,7 +330,7 @@
                 "button",
                 {
                   type: "button",
-                  className: "sh-btn sh-btn-block",
+                  className: "se-btn se-btn-block",
                   onClick: () => {
                     closeFn();
                     this.startDuel("master");
@@ -289,7 +342,7 @@
                 "button",
                 {
                   type: "button",
-                  className: "sh-link",
+                  className: "se-link",
                   onClick: () => {
                     Audio.play("close");
                     closeFn();
@@ -321,61 +374,99 @@
       this.cleanupScreen();
       Audio.setHomeMusicWanted(true);
 
-      const canvas = el("canvas", { className: "sh-sky", "aria-hidden": "true" });
-      const stage = el("div", { className: "sh-stage" });
+      const canvas = el("canvas", { className: "se-sky", "aria-hidden": "true" });
+      const stage = el("div", { className: "se-stage" });
+
+      const quickTelemetry = [
+        [ICONS.crown, this.t("meters", { n: this.t.num(this.stats.best) }), this.t("stat_best")],
+        [ICONS.altitude, this.t.num(this.stats.runs), this.t("stat_runs")],
+        [ICONS.starlight, this.t.num(this.stats.lights), this.t("stat_lights")],
+        [ICONS.duel, this.t.num(this.stats.wins), this.t("stat_wins")]
+      ];
 
       const home = el(
         "div",
-        { className: "sh-home" },
+        { className: "se-home" },
         canvas,
         el(
           "main",
-          { className: "sh-home-grid" },
+          { className: "se-home-grid" },
+          el(
+            "header",
+            { className: "se-topbar" },
+            el(
+              "div",
+              { className: "se-topbar-group" },
+              el(
+                "button",
+                {
+                  type: "button",
+                  className: "se-pill-btn",
+                  onClick: () => this.showStatsModal()
+                },
+                el("span", { html: ICONS.stats }),
+                el("span", {}, this.t("stats"))
+              ),
+              el(
+                "button",
+                {
+                  type: "button",
+                  className: "se-pill-btn",
+                  onClick: () => this.showHelpModal()
+                },
+                el("span", { html: ICONS.guide }),
+                el("span", {}, this.t("how_to_play"))
+              )
+            ),
+            el("div", { className: "se-topbar-group" }, this.makeToggleButtons(true))
+          ),
           el(
             "div",
-            { className: "sh-hud" },
-            el("button", {
-              type: "button",
-              className: "sh-icon",
-              "aria-label": this.t("stats"),
-              html: ICONS.stats,
-              onClick: () => this.showStatsModal()
-            }),
-            el("div", { className: "sh-hud-end" }, this.makeToggleButtons())
+            { className: "se-brand" },
+            el("div", { className: "se-crest", html: ICONS.crest }),
+            el("h1", { className: "se-title", dir: "ltr" }, I18n.GAME_TITLE),
+            el("p", { className: "se-subtitle-row" }, this.t("subtitle"))
           ),
-          el("h1", { className: "sh-title", dir: "ltr" }, I18n.GAME_TITLE),
           stage,
           el(
             "nav",
-            { className: "sh-menu", "aria-label": this.t("menu") },
+            { className: "se-dock", "aria-label": this.t("menu") },
             el(
-              "button",
-              {
-                type: "button",
-                className: "sh-btn sh-btn-primary sh-btn-play",
-                onClick: () => this.startSolo()
-              },
-              el("span", { html: ICONS.play }),
-              el("b", {}, this.t("play"))
+              "div",
+              { className: "se-telemetry-strip" },
+              quickTelemetry.map(([icon, val, lbl]) =>
+                el(
+                  "div",
+                  { className: "se-tel-chip" },
+                  el("span", { html: icon }),
+                  el("span", { className: "se-tel-val" }, val),
+                  el("span", { className: "se-tel-lbl" }, lbl)
+                )
+              )
             ),
             el(
-              "button",
-              {
-                type: "button",
-                className: "sh-btn",
-                onClick: () => this.showDuelSetupModal()
-              },
-              el("span", { html: ICONS.duel }),
-              el("b", {}, this.t("duel"))
-            ),
-            el(
-              "button",
-              {
-                type: "button",
-                className: "sh-link",
-                onClick: () => this.showHelpModal()
-              },
-              this.t("how_to_play")
+              "div",
+              { className: "se-actions-stack" },
+              el(
+                "button",
+                {
+                  type: "button",
+                  className: "se-btn se-btn-primary se-btn-play",
+                  onClick: () => this.startSolo()
+                },
+                el("span", { html: ICONS.play }),
+                el("b", {}, this.t("play"))
+              ),
+              el(
+                "button",
+                {
+                  type: "button",
+                  className: "se-btn",
+                  onClick: () => this.showDuelSetupModal()
+                },
+                el("span", { html: ICONS.duel }),
+                el("b", {}, this.t("duel"))
+              )
             )
           )
         )
@@ -401,10 +492,16 @@
       this.cleanupScreen();
       Audio.setHomeMusicWanted(false);
 
-      const canvas = el("canvas", { className: "sh-game", "aria-hidden": "true" });
-      const stagePlay = el("div", { className: "sh-stage-play" }, canvas);
+      const canvas = el("canvas", { className: "se-game", "aria-hidden": "true" });
+      const stagePlay = el("div", { className: "se-stage-play" }, canvas);
       const heightSpan = el("span", {}, this.t("meters", { n: this.t.num(0) }));
       const lightsSpan = el("span", {}, this.t.num(0));
+      const echoSpan = el("span", {}, "");
+      const echoPill = el("div", { className: "se-echo-pill", hidden: true }, el("span", { html: ICONS.echo }), echoSpan);
+      const recordCrown = el("span", { className: "se-record-crown", hidden: true, html: ICONS.crown });
+
+      const zoneLabelSpan = el("span", { className: "se-zone-label" }, this.t(`zone_${World.ZONES[0].id}`));
+      const zoneBarFill = el("div", { className: "se-zone-bar-fill" });
 
       const renderer = new Renderer.GameRenderer(canvas);
       const seed = (Math.random() * 0xffffffff) >>> 0;
@@ -412,26 +509,54 @@
       const rival = isDuel ? new World.RivalClimber(seed, renderer.viewH, duel.difficulty, 26) : null;
       const rivalName = rival ? rival.name : this.t("rival");
 
-      const hud = el(
+      const hudLeft = el(
         "div",
-        { className: "sh-hud-play" },
+        { className: "se-hud-left" },
         el("button", {
           type: "button",
-          className: "sh-icon sh-icon-sm",
+          className: "se-icon se-icon-sm",
           "aria-label": this.t(isDuel ? "menu" : "pause"),
           html: ICONS.pause,
           onClick: () => openPauseOrDuelMenu()
         }),
-        el("div", { className: "sh-height", "aria-live": "off" }, heightSpan),
         el(
           "div",
-          { className: "sh-lights", "aria-label": this.t("lights") },
-          el("span", { "aria-hidden": "true" }, "\u2726"),
-          lightsSpan
+          { className: "se-zone-pill" },
+          el("span", { html: ICONS.zone }),
+          zoneLabelSpan,
+          el("div", { className: "se-zone-bar" }, zoneBarFill)
+        )
+      );
+
+      const hudCenter = el(
+        "div",
+        { className: "se-hud-center" },
+        el(
+          "div",
+          { className: "se-height-wrap", "aria-live": "off" },
+          recordCrown,
+          el("div", { className: "se-height" }, heightSpan)
+        )
+      );
+
+      const hudRight = el(
+        "div",
+        { className: "se-hud-right" },
+        el(
+          "div",
+          { className: "se-lights-row" },
+          echoPill,
+          el(
+            "div",
+            { className: "se-lights", "aria-label": this.t("lights") },
+            el("span", { html: ICONS.starlight }),
+            lightsSpan
+          )
         )
       );
 
       let rivalHeightSpan = null;
+      let rivalDeltaSpan = null;
       let tagYou = null;
       let tagRival = null;
       let rivalArrow = null;
@@ -440,25 +565,37 @@
 
       if (isDuel) {
         rivalHeightSpan = el("span", {}, this.t("meters", { n: this.t.num(0) }));
-        hud.appendChild(
+        rivalDeltaSpan = el("span", { className: "se-delta" }, "");
+        hudRight.appendChild(
           el(
             "div",
-            { className: "sh-rival-pill" },
-            el("span", { className: "sh-rival-name" }, rivalName),
-            rivalHeightSpan
+            { className: "se-rival-pill" },
+            el("span", { className: "se-rival-name" }, rivalName),
+            rivalHeightSpan,
+            rivalDeltaSpan
           )
         );
       }
 
-      const playEl = el("div", { className: "sh-play" }, stagePlay, hud);
+      const hud = el("div", { className: "se-hud-play" }, hudLeft, hudCenter, hudRight);
+
+      const isCoarse = typeof matchMedia === "function" && matchMedia("(pointer: coarse)").matches;
+      const touchHints = el(
+        "div",
+        { className: "se-touch-hints", hidden: !isCoarse || isDuel },
+        el("div", { className: "se-touch-badge", html: ICONS.chevronLeft }),
+        el("div", { className: "se-touch-badge", html: ICONS.chevronRight })
+      );
+
+      const playEl = el("div", { className: "se-play" }, stagePlay, hud, touchHints);
 
       if (isDuel) {
-        tagYou = el("span", { className: "sh-tag sh-tag-you" }, this.t("you"));
-        tagRival = el("span", { className: "sh-tag sh-tag-rival", hidden: true }, rivalName);
-        rivalArrow = el("div", { className: "sh-rival-arrow", hidden: true });
-        countdownEl = el("div", { className: "sh-count", "aria-live": "assertive", hidden: true });
-        watchingEl = el("p", { className: "sh-watching", hidden: true }, this.t("watching"));
-        playEl.appendChild(el("div", { className: "sh-tags", "aria-hidden": "true" }, tagYou, tagRival, rivalArrow));
+        tagYou = el("span", { className: "se-tag se-tag-you" }, this.t("you"));
+        tagRival = el("span", { className: "se-tag se-tag-rival", hidden: true }, rivalName);
+        rivalArrow = el("div", { className: "se-rival-arrow", hidden: true });
+        countdownEl = el("div", { className: "se-count", "aria-live": "assertive", hidden: true });
+        watchingEl = el("p", { className: "se-watching", hidden: true }, this.t("watching"));
+        playEl.appendChild(el("div", { className: "se-tags", "aria-hidden": "true" }, tagYou, tagRival, rivalArrow));
         playEl.appendChild(countdownEl);
         playEl.appendChild(watchingEl);
       }
@@ -482,6 +619,7 @@
       let acc = 0;
       let lastHeight = -1;
       let lastLights = -1;
+      let lastEcho = -1;
       let lastZoneIdx = World.zoneIndexForMeters(World.worldHeightMeters(world));
       let bounceSeq = 0;
       let fellAt = null;
@@ -489,11 +627,14 @@
       let runEnded = false;
       let duelLoseTimer = null;
       let activeZoneBanner = null;
+      let beatRecordNotified = false;
       const runStartTs = performance.now();
 
       const buildRunResult = (ts) => ({
         height: World.worldHeightMeters(world),
         lights: world.lightsTaken,
+        peakEcho: world.peakEcho,
+        zoneId: World.ZONES[World.zoneIndexForMeters(World.worldHeightMeters(world))].id,
         seconds: Math.round((ts - runStartTs) / 1000)
       });
 
@@ -502,7 +643,7 @@
         const banner = el(
           "div",
           {
-            className: "sh-zone",
+            className: "se-zone",
             role: "status",
             "aria-live": "polite",
             onAnimationend: () => {
@@ -573,20 +714,20 @@
 
         const card = el(
           "div",
-          { className: "sh-card sh-offer" },
+          { className: "se-card se-offer" },
           el("div", {
-            html: `<svg class="sh-offer-ring" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="44"/><circle cx="50" cy="50" r="44" class="sh-offer-run" style="animation-duration:7s"/></svg>`
+            html: `<svg class="se-offer-ring" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="44"/><circle cx="50" cy="50" r="44" class="se-offer-run" style="animation-duration:7s"/></svg>`
           }),
-          el("h2", { className: "sh-card-title", id: "sh-offer-title" }, this.t("record_title")),
-          el("p", { className: "sh-card-text" }, this.t("record_body")),
+          el("h2", { className: "se-card-title", id: "se-offer-title" }, this.t("record_title")),
+          el("p", { className: "se-card-text" }, this.t("record_body")),
           el(
             "div",
-            { className: "sh-card-actions" },
+            { className: "se-card-actions" },
             el(
               "button",
               {
                 type: "button",
-                className: "sh-btn sh-btn-primary sh-btn-block",
+                className: "se-btn se-btn-primary se-btn-block",
                 onClick: () => finish(true)
               },
               el("b", {}, this.t("continue"))
@@ -595,7 +736,7 @@
               "button",
               {
                 type: "button",
-                className: "sh-btn sh-btn-block",
+                className: "se-btn se-btn-block",
                 onClick: () => finish(false)
               },
               el("b", {}, this.t("end_run"))
@@ -606,10 +747,10 @@
         const backdrop = el(
           "div",
           {
-            className: "sh-backdrop",
+            className: "se-backdrop",
             role: "dialog",
             "aria-modal": "true",
-            "aria-labelledby": "sh-offer-title"
+            "aria-labelledby": "se-offer-title"
           },
           card
         );
@@ -632,37 +773,51 @@
         Storage.saveStats(updated);
         if (isNewBest) Audio.play("best");
 
+        const summaryCells = [
+          [this.t("stat_best"), this.t("meters", { n: this.t.num(updated.best) })],
+          [this.t("stat_lights"), this.t.num(result.lights)],
+          [this.t("peak_echo"), `\u00d7${this.t.num(result.peakEcho)}`],
+          [this.t("duration"), formatDuration(result.seconds)]
+        ];
+
         const over = el(
           "div",
           {
-            className: "sh-over",
+            className: "se-over",
             role: "dialog",
             "aria-modal": "true",
-            "aria-labelledby": "sh-over-title"
+            "aria-labelledby": "se-over-title"
           },
           el(
             "div",
-            { className: "sh-over-card" },
-            el("h2", { className: "sh-card-title", id: "sh-over-title" }, this.t("you_fell")),
-            el("p", { className: "sh-over-big" }, this.t("meters", { n: this.t.num(result.height) })),
-            isNewBest ? el("p", { className: "sh-over-badge" }, this.t("new_best")) : null,
+            { className: "se-over-card" },
+            el("h2", { className: "se-card-title", id: "se-over-title" }, this.t("you_fell")),
+            el("p", { className: "se-over-big" }, this.t("meters", { n: this.t.num(result.height) })),
+            isNewBest
+              ? el("p", { className: "se-over-badge" }, el("span", { html: ICONS.crown }), el("span", {}, this.t("new_best")))
+              : null,
+            el("p", { className: "se-over-sub" }, this.t(`zone_${result.zoneId}`)),
             el(
-              "p",
-              { className: "sh-over-sub" },
-              this.t("over_line", {
-                best: this.t("meters", { n: this.t.num(updated.best) }),
-                n: this.t.num(result.lights)
-              })
+              "div",
+              { className: "se-summary-grid" },
+              summaryCells.map(([lbl, val]) =>
+                el(
+                  "div",
+                  { className: "se-summary-cell" },
+                  el("span", { className: "se-summary-val" }, val),
+                  el("span", { className: "se-summary-lbl" }, lbl)
+                )
+              )
             )
           ),
           el(
             "div",
-            { className: "sh-over-actions" },
+            { className: "se-over-actions" },
             el(
               "button",
               {
                 type: "button",
-                className: "sh-btn sh-btn-primary sh-btn-block",
+                className: "se-btn se-btn-primary se-btn-block",
                 onClick: () => {
                   Audio.play("tap");
                   Storage.pulseHaptic("tap");
@@ -675,7 +830,7 @@
               "button",
               {
                 type: "button",
-                className: "sh-btn sh-btn-block",
+                className: "se-btn se-btn-block",
                 onClick: () => {
                   Audio.play("tap");
                   this.showHome();
@@ -717,32 +872,35 @@
         const over = el(
           "div",
           {
-            className: "sh-over",
+            className: "se-over",
             role: "dialog",
             "aria-modal": "true",
-            "aria-labelledby": "sh-duel-title"
+            "aria-labelledby": "se-duel-title"
           },
           el(
             "div",
-            { className: "sh-over-card" },
-            el("h2", { className: "sh-card-title", id: "sh-duel-title" }, headline),
-            el("p", { className: "sh-over-big" }, this.t("meters", { n: this.t.num(mine) })),
+            { className: "se-over-card" },
+            el("h2", { className: "se-card-title", id: "se-duel-title" }, headline),
+            el("p", { className: "se-over-big" }, this.t("meters", { n: this.t.num(mine) })),
+            outcome === "win"
+              ? el("p", { className: "se-over-badge" }, el("span", { html: ICONS.crown }), el("span", {}, this.t("you_win")))
+              : null,
             el(
               "p",
-              { className: "sh-over-sub" },
-              el("span", { className: "sh-rival-name" }, rivalName),
-              " ",
-              el("span", { className: "sh-num" }, this.t("meters", { n: this.t.num(theirs) }))
+              { className: "se-over-sub" },
+              el("span", { className: "se-rival-name" }, rivalName),
+              " \u00b7 ",
+              el("span", {}, this.t("meters", { n: this.t.num(theirs) }))
             )
           ),
           el(
             "div",
-            { className: "sh-over-actions" },
+            { className: "se-over-actions" },
             el(
               "button",
               {
                 type: "button",
-                className: "sh-btn sh-btn-primary sh-btn-block",
+                className: "se-btn se-btn-primary se-btn-block",
                 onClick: () => {
                   Audio.play("tap");
                   Storage.pulseHaptic("tap");
@@ -755,7 +913,7 @@
               "button",
               {
                 type: "button",
-                className: "sh-btn sh-btn-block",
+                className: "se-btn se-btn-block",
                 onClick: () => {
                   Audio.play("tap");
                   this.showHome();
@@ -782,12 +940,12 @@
               card.appendChild(
                 el(
                   "div",
-                  { className: "sh-card-actions" },
+                  { className: "se-card-actions" },
                   el(
                     "button",
                     {
                       type: "button",
-                      className: "sh-btn sh-btn-primary sh-btn-block",
+                      className: "se-btn se-btn-primary se-btn-block",
                       onClick: () => {
                         paused = false;
                         Audio.play("close");
@@ -802,7 +960,7 @@
                     "button",
                     {
                       type: "button",
-                      className: "sh-btn sh-btn-block",
+                      className: "se-btn se-btn-block",
                       onClick: () => {
                         paused = false;
                         closeFn();
@@ -815,7 +973,7 @@
                     "button",
                     {
                       type: "button",
-                      className: "sh-btn sh-btn-block",
+                      className: "se-btn se-btn-block",
                       onClick: () => {
                         paused = false;
                         closeFn();
@@ -827,7 +985,7 @@
                   )
                 )
               );
-              card.appendChild(el("div", { className: "sh-card-toggles" }, this.makeToggleButtons()));
+              card.appendChild(el("div", { className: "se-card-toggles" }, this.makeToggleButtons(false)));
             },
             () => {
               if (paused) {
@@ -862,16 +1020,16 @@
         closeFn = this.openSheet(
           this.t("duel"),
           (card) => {
-            card.appendChild(el("p", { className: "sh-card-text" }, this.t("duel_runs_on")));
+            card.appendChild(el("p", { className: "se-card-text" }, this.t("duel_runs_on")));
             card.appendChild(
               el(
                 "div",
-                { className: "sh-card-actions" },
+                { className: "se-card-actions" },
                 el(
                   "button",
                   {
                     type: "button",
-                    className: "sh-btn sh-btn-primary sh-btn-block",
+                    className: "se-btn se-btn-primary se-btn-block",
                     onClick: () => {
                       Audio.play("close");
                       duelMenuOpen = false;
@@ -884,7 +1042,7 @@
                   "button",
                   {
                     type: "button",
-                    className: "sh-btn sh-btn-block",
+                    className: "se-btn se-btn-block",
                     onClick: () => {
                       duelMenuOpen = false;
                       closeFn();
@@ -896,7 +1054,7 @@
                 )
               )
             );
-            card.appendChild(el("div", { className: "sh-card-toggles" }, this.makeToggleButtons()));
+            card.appendChild(el("div", { className: "se-card-toggles" }, this.makeToggleButtons(false)));
           },
           () => {
             duelMenuOpen = false;
@@ -1001,20 +1159,46 @@
         if (curHeight !== lastHeight) {
           lastHeight = curHeight;
           heightSpan.textContent = this.t("meters", { n: this.t.num(curHeight) });
+          zoneBarFill.style.width = `${Math.round(World.zoneProgressForMeters(curHeight) * 100)}%`;
+          if (!isDuel && this.stats.best > 0 && curHeight > this.stats.best && !beatRecordNotified) {
+            beatRecordNotified = true;
+            recordCrown.hidden = false;
+            Audio.play("best");
+          }
         }
         if (world.lightsTaken !== lastLights) {
           lastLights = world.lightsTaken;
           lightsSpan.textContent = this.t.num(world.lightsTaken);
         }
+        if (world.echoStreak !== lastEcho) {
+          lastEcho = world.echoStreak;
+          if (world.echoStreak >= 2) {
+            echoPill.hidden = false;
+            echoSpan.textContent = this.t("echo_streak", { n: this.t.num(world.echoStreak) });
+          } else {
+            echoPill.hidden = true;
+          }
+        }
+
         const curZone = World.zoneIndexForMeters(curHeight);
         if (curZone > lastZoneIdx) {
           lastZoneIdx = curZone;
+          zoneLabelSpan.textContent = this.t(`zone_${World.ZONES[curZone].id}`);
           showZoneBanner(World.ZONES[curZone].id);
         }
 
         if (isDuel) {
+          const rivalMeters = rival.best;
           if (rivalHeightSpan) {
-            rivalHeightSpan.textContent = this.t("meters", { n: this.t.num(rival.best) });
+            rivalHeightSpan.textContent = this.t("meters", { n: this.t.num(rivalMeters) });
+          }
+          if (rivalDeltaSpan) {
+            const diff = curHeight - rivalMeters;
+            rivalDeltaSpan.className = `se-delta ${diff >= 0 ? "is-ahead" : "is-behind"}`;
+            rivalDeltaSpan.textContent =
+              diff >= 0
+                ? this.t("ahead", { n: this.t.num(diff) })
+                : this.t("behind", { n: this.t.num(Math.abs(diff)) });
           }
           updateDuelTags(rivalPose);
 
@@ -1022,12 +1206,12 @@
           const rivalFell = rival.fell;
           if (youFell && rivalFell) {
             const mine = curHeight;
-            const theirs = rival.best;
+            const theirs = rivalMeters;
             const outcome = mine > theirs ? "win" : mine < theirs ? "lose" : "draw";
             finishDuel(outcome, mine, theirs);
             return;
           }
-          if (youFell && !rivalFell && rival.best > curHeight && !duelLoseTimer) {
+          if (youFell && !rivalFell && rivalMeters > curHeight && !duelLoseTimer) {
             duelLoseTimer = setTimeout(() => {
               finishDuel("lose", curHeight, rival.best);
             }, 2500);
@@ -1064,7 +1248,7 @@
   }
 
   window.addEventListener("DOMContentLoaded", () => {
-    const mount = document.getElementById("sky-hop-root");
-    if (mount) new SkyHopApp(mount);
+    const mount = document.getElementById("skyward-echo-root");
+    if (mount) new SkywardEchoApp(mount);
   });
 })();
