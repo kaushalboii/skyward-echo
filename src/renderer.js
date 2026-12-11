@@ -1140,8 +1140,54 @@
     }
   }
 
+  const legendCache = new Map();
+
+  function renderLegendImage(kind) {
+    if (legendCache.has(kind)) return legendCache.get(kind);
+    const w = 88;
+    const h = 48;
+    const dpr = 2;
+    const [cv, ctx] = makeOffscreen(w * dpr, h * dpr);
+    ctx.scale(dpr, dpr);
+
+    if (kind === "light") {
+      const cx = w / 2;
+      const cy = h / 2;
+      fillEllipse(ctx, cx, cy, 18, 18, radGrad(ctx, cx, cy, 18, "#ffe9b8", "#ffe9b800"));
+      ctx.fillStyle = "#fffaf0";
+      ctx.beginPath();
+      ctx.moveTo(cx, cy - 10);
+      ctx.lineTo(cx + 7, cy);
+      ctx.lineTo(cx, cy + 10);
+      ctx.lineTo(cx - 7, cy);
+      ctx.closePath();
+      ctx.fill();
+    } else {
+      const cx = w / 2;
+      const cy = kind === "spring" ? 26 : 16;
+      const sw = kind === "moving" ? 42 : 58;
+      if (kind === "moving") {
+        ctx.strokeStyle = "#f6dfae99";
+        ctx.lineWidth = 1.6;
+        ctx.setLineDash([3, 4]);
+        ctx.beginPath();
+        ctx.moveTo(8, cy);
+        ctx.lineTo(w - 8, cy);
+        ctx.stroke();
+        ctx.setLineDash([]);
+      }
+      const look = kind === "spring" ? 2 : kind === "crumble" ? 0 : kind === "moving" ? 3 : 35;
+      paintPlatformSprite(ctx, kind, cx, cy, sw, 0.85, look);
+    }
+
+    const url = cv.toDataURL("image/png");
+    legendCache.set(kind, url);
+    return url;
+  }
+
   window.SkyHopRenderer = {
     HomeSkyRenderer,
-    GameRenderer
+    GameRenderer,
+    renderLegendImage
   };
 })();

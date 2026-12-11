@@ -1,5 +1,5 @@
 <div align="center">
-  <img src="assets/skyward-echo-icon.svg" alt="Skyward Echo Crest" width="96" height="96" />
+  <img src="assets/skyward-echo-crest.png" alt="Skyward Echo Crest" width="112" height="112" />
   <h1>SKYWARD ECHO</h1>
   <p><strong>An atmospheric astral ascent arcade game built with zero-dependency HTML5 Canvas, custom SVG iconography, 120 Hz physics, and procedural Web Audio.</strong></p>
   <p>
@@ -56,8 +56,9 @@ skyward-echo/
 ├── index.html                  # App shell, metadata & module entry
 ├── styles.css                  # Astral Observatory design system & responsive layouts
 ├── assets/
-│   ├── skyward-echo-icon.svg   # Custom SVG astrolabe crest & favicon
-│   ├── sky-hop-logo.png        # PNG icon fallback
+│   ├── skyward-echo-crest.png  # High-resolution 512x512 raster astrolabe emblem & favicon
+│   ├── skyward-echo-icon.svg   # Vector emblem fallback
+│   ├── sky-hop-logo.png        # Classic PNG icon fallback
 │   └── fonts/                  # Bundled Marcellus & Jost WOFF2 fonts
 └── src/
     ├── i18n.js                 # 7-locale dictionary, number formatter & RTL/Cyrillic helpers
@@ -86,5 +87,6 @@ Then open `http://localhost:8080`.
 
 ## Releases
 
+- **[`v2.0.1` — Raster Crest & Exact In-Game Legend Images](https://github.com/kaushalboii/skyward-echo/releases/tag/v2.0.1)**: Replaced the SVG brand crest/favicon with high-resolution `assets/skyward-echo-crest.png` artwork and rendered exact in-game PNG sprites for the Stones & Relics guide.
 - **[`v2.0.0` — Skyward Echo (Professional Edition)](https://github.com/kaushalboii/skyward-echo/releases/tag/v2.0.0)**: Full Astral Observatory UI redesign, bespoke SVG icon & legend system, Echo Streak aura/trail mechanics, live zone progress bar, personal-best crown, Duel delta telemetry, and in-app 7-language switcher.
 - **[`v1.0.0` — Sky Hop Classic (Initial Release)](https://github.com/kaushalboii/skyward-echo/releases/tag/v1.0.0)**: Initial playable baseline deployed to GitHub Pages.

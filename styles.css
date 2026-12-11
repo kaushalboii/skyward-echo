@@ -270,16 +270,21 @@ html, body {
 }
 
 .se-crest {
-  width: 54px;
-  height: 54px;
+  width: 60px;
+  height: 60px;
+  border-radius: 50%;
+  overflow: hidden;
+  border: 1px solid rgba(246, 223, 174, 0.42);
+  box-shadow: 0 0 24px rgba(246, 223, 174, 0.3), 0 8px 22px rgba(0, 0, 0, 0.45);
   display: grid;
   place-items: center;
-  filter: drop-shadow(0 0 18px rgba(246, 223, 174, 0.3));
 }
 
-.se-crest-svg {
+.se-crest-img {
   width: 100%;
   height: 100%;
+  display: block;
+  object-fit: cover;
 }
 
 .se-title {
@@ -644,9 +649,12 @@ html, body {
   text-align: center;
 }
 
-.se-legend-svg {
-  width: 54px;
-  height: 28px;
+.se-legend-svg,
+.se-legend-img {
+  width: 66px;
+  height: 36px;
+  object-fit: contain;
+  display: block;
 }
 
 .se-legend-item span {

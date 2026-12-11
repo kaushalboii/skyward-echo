@@ -245,12 +245,12 @@
       Storage.pulseHaptic("tap");
       let closeFn = null;
       const legend = [
-        [ICONS.legendSolid, this.t("legend_solid")],
-        [ICONS.legendSpring, this.t("legend_spring")],
-        [ICONS.legendMoving, this.t("legend_moving")],
-        [ICONS.legendCrumble, this.t("legend_crumble")],
-        [ICONS.legendCloud, this.t("legend_cloud")],
-        [ICONS.legendLight, this.t("legend_light")]
+        ["solid", this.t("legend_solid")],
+        ["spring", this.t("legend_spring")],
+        ["moving", this.t("legend_moving")],
+        ["crumble", this.t("legend_crumble")],
+        ["vanish", this.t("legend_cloud")],
+        ["light", this.t("legend_light")]
       ];
       closeFn = this.openSheet(
         this.t("how_to_play"),
@@ -262,8 +262,19 @@
             el(
               "div",
               { className: "se-legend-grid" },
-              legend.map(([svg, label]) =>
-                el("div", { className: "se-legend-item" }, el("span", { html: svg }), el("span", {}, label))
+              legend.map(([kind, label]) =>
+                el(
+                  "div",
+                  { className: "se-legend-item" },
+                  el("img", {
+                    className: "se-legend-img",
+                    src: Renderer.renderLegendImage(kind),
+                    alt: label,
+                    width: 66,
+                    height: 36
+                  }),
+                  el("span", {}, label)
+                )
               )
             )
           );
@@ -423,7 +434,17 @@
           el(
             "div",
             { className: "se-brand" },
-            el("div", { className: "se-crest", html: ICONS.crest }),
+            el(
+              "div",
+              { className: "se-crest" },
+              el("img", {
+                src: "assets/skyward-echo-crest.png",
+                alt: "Skyward Echo Crest",
+                className: "se-crest-img",
+                width: 60,
+                height: 60
+              })
+            ),
             el("h1", { className: "se-title", dir: "ltr" }, I18n.GAME_TITLE),
             el("p", { className: "se-subtitle-row" }, this.t("subtitle"))
           ),
